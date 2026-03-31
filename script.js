@@ -264,7 +264,7 @@ document.addEventListener('DOMContentLoaded', () => {
         particleContainer.appendChild(particle);
     }
 
-    // 11. Form Submission Animation Setup
+    // 11. Form Submission Animation & Fetch Setup
     const contactForm = document.getElementById('contact-form');
     if(contactForm) {
         contactForm.addEventListener('submit', (e) => {
@@ -274,19 +274,53 @@ document.addEventListener('DOMContentLoaded', () => {
             
             btn.innerHTML = '<span>Sending...</span> <i class="fa-solid fa-spinner fa-spin"></i>';
             btn.disabled = true;
-            
-            // Simulate form submission
-            setTimeout(() => {
-                btn.innerHTML = '<span>Message Sent!</span> <i class="fa-solid fa-check"></i>';
-                btn.style.background = 'linear-gradient(45deg, #00b36c, #009ecc)';
-                contactForm.reset();
-                
+
+            // Get form values
+            const name = document.getElementById('name').value;
+            const email = document.getElementById('email').value;
+            const message = document.getElementById('message').value;
+
+            // Send data to PHP backend
+            fetch('contact.php', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ name, email, message })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.status === 'success') {
+                    // Success handling
+                    btn.innerHTML = '<span>Message Sent!</span> <i class="fa-solid fa-check"></i>';
+                    btn.style.background = 'linear-gradient(45deg, #00b36c, #009ecc)';
+                    contactForm.reset();
+                } else {
+                    // Error returned from server
+                    btn.innerHTML = '<span>Failed</span> <i class="fa-solid fa-xmark"></i>';
+                    btn.style.background = 'linear-gradient(45deg, #ff4c4c, #cc0000)';
+                    console.error('Server error:', data.message);
+                }
+            })
+            .catch(error => {
+                // Network or parsing error handling
+                btn.innerHTML = '<span>Error</span> <i class="fa-solid fa-xmark"></i>';
+                btn.style.background = 'linear-gradient(45deg, #ff4c4c, #cc0000)';
+                console.error('Fetch error:', error);
+            })
+            .finally(() => {
+                // Restore button state after 3 seconds
                 setTimeout(() => {
                     btn.innerHTML = originalText;
                     btn.disabled = false;
                     btn.style.background = '';
                 }, 3000);
-            }, 1500);
+            });
         });
     }
 });
